@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Q&A 대시보드</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e9f2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            padding-top: 60px;
+        }
+
+        /* 랜덤 명언 카드 */
+        .quote-card {
+            background: white;
+            border-radius: 16px;
+            padding: 30px 40px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 10px 20px rgba(0, 0, 0, 0.03);
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .quote-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.08), 0 15px 30px rgba(0, 0, 0, 0.05);
+        }
+
+        .quote-text {
+            font-size: 20px;
+            font-weight: 400;
+            color: #2c3e50;
+            line-height: 1.6;
+            margin-bottom: 12px;
+            font-style: italic;
+        }
+
+        .quote-text::before {
+            content: '"';
+            font-size: 28px;
+            color: #7c3aed;
+            margin-right: 4px;
+        }
+
+        .quote-text::after {
+            content: '"';
+            font-size: 28px;
+            color: #7c3aed;
+            margin-left: 4px;
+        }
+
+        .quote-author {
+            font-size: 14px;
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        /* 메인 질문 영역 */
+        .main-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        .question-input {
+            width: 100%;
+            padding: 20px 60px 20px 24px;
+            font-size: 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 24px;
+            background: white;
+            color: #2c3e50;
+            outline: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .question-input:focus {
+            border-color: #7c3aed;
+            box-shadow: 0 6px 12px rgba(124, 58, 237, 0.15);
+        }
+
+        .question-input::placeholder {
+            color: #94a3b8;
+        }
+
+        .send-button {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 44px;
+            height: 44px;
+            border: none;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(124, 58, 237, 0.3);
+        }
+
+        .send-button:hover {
+            background: linear-gradient(135deg, #6d28d9 0%, #4f46e5 100%);
+            transform: translateY(-50%) scale(1.05);
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.4);
+        }
+
+        .send-button:active {
+            transform: translateY(-50%) scale(0.95);
+        }
+
+        .send-button svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* 질문 예시 */
+        .example-questions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .example-btn {
+            padding: 10px 20px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            font-size: 14px;
+            color: #64748b;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .example-btn:hover {
+            border-color: #7c3aed;
+            color: #7c3aed;
+            background: #f5f3ff;
+        }
+
+        /* 답변 영역 */
+        .response-area {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            min-height: 200px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            font-size: 16px;
+            display: none;
+        }
+
+        .response-area.active {
+            display: flex;
+        }
+
+        .response-content {
+            width: 100%;
+        }
+
+        /* 로딩 애니메이션 */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #e2e8f0;
+            border-radius: 50%;
+            border-top-color: #7c3aed;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* 반응형 */
+        @media (max-width: 768px) {
+            .container {
+                padding-top: 30px;
+                gap: 30px;
+            }
+
+            .quote-card {
+                padding: 20px 24px;
+            }
+
+            .quote-text {
+                font-size: 18px;
+            }
+
+            .question-input {
+                padding: 16px 56px 16px 20px;
+                font-size: 15px;
+            }
+
+            .example-questions {
+                gap: 8px;
+            }
+
+            .example-btn {
+                padding: 8px 16px;
+                font-size: 13px;
+            }
+        }
+    
+        /* 하단 정보 카드(날씨/환율/시간) */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 18px;
+        }
+
+        .info-card {
+            background: white;
+            border-radius: 16px;
+            padding: 18px 18px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            border: 1px solid #eef2f7;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .info-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .info-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 10px;
+        }
+
+        .badge {
+            font-size: 12px;
+            font-weight: 600;
+            color: #7c3aed;
+            background: #f5f3ff;
+            border: 1px solid #ede9fe;
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+
+        .info-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 6px;
+        }
+
+        .info-sub {
+            font-size: 13px;
+            color: #64748b;
+            line-height: 1.4;
+        }
+
+        .mini-muted {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 10px;
+        }
+
+        .refresh-row {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 10px;
+        }
+
+        .refresh-btn {
+            padding: 8px 14px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 999px;
+            font-size: 13px;
+            color: #475569;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .refresh-btn:hover {
+            border-color: #7c3aed;
+            color: #7c3aed;
+            background: #f5f3ff;
+        }
+
+        @media (max-width: 900px) {
+            .info-grid { grid-template-columns: 1fr; }
+        }
+
+
+        /* ===== 레이아웃 조정 (요청 반영) ===== */
+        /* 명언 + 질문 영역을 조금 더 아래로 */
+        .container {
+            padding-top: 110px;   /* 기존 60px -> 110px */
+        }
+
+        /* 하단 정보 3칸: 질문 입력 폭에 맞추고, 바닥에 붙이기 */
+        .info-grid {
+            position: fixed;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 12px;
+            width: calc(100% - 40px); /* body padding(20px*2) 고려 */
+            max-width: 900px;         /* 질문 영역(컨테이너) 폭과 동일 */
+            margin-top: 0;            /* 고정 배치라 margin 제거 */
+            gap: 12px;
+            z-index: 50;
+        }
+
+        /* 카드 크기 조금 줄이기 */
+        .info-card {
+            padding: 12px 14px;
+            border-radius: 14px;
+        }
+        .info-title { margin-bottom: 8px; }
+        .info-value { font-size: 16px; margin-bottom: 4px; }
+        .info-sub { font-size: 12px; }
+        .mini-muted { font-size: 11px; margin-top: 8px; }
+
+        /* 고정 바 영역 때문에 질문/응답이 가리지 않도록 하단 여백 확보 */
+        body { padding-bottom: 190px; }
+
+        /* 새로고침 버튼은 하단에선 숨김(자동 5분 갱신은 유지) */
+        .refresh-row { display: none; }
+
+        @media (max-width: 900px) {
+            .info-grid { grid-template-columns: 1fr; bottom: 10px; }
+        }
+
+</style>
+</head>
+<body>
+    <div class="container">
+        <!-- 랜덤 명언 카드 -->
+        <div class="quote-card">
+            <div class="quote-text" id="quoteText">Simplicity is the soul of efficiency.</div>
+            <div class="quote-author" id="quoteAuthor">— Austin Freeman</div>
+        </div>
+
+        <!-- 메인 질문 영역 -->
+        <div class="main-section">
+            <div class="input-wrapper">
+                <input 
+                    type="text" 
+                    class="question-input" 
+                    id="questionInput"
+                    placeholder="날씨, 전력, 환율, 시간에 대해 질문해보세요"
+                    autocomplete="off"
+                >
+                <button class="send-button" id="sendButton">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 질문 예시 버튼 -->
+            <div class="example-questions">
+                <button class="example-btn" data-question="오늘 날씨 알려줘">현재 날씨</button>
+                <button class="example-btn" data-question="전력 사용량 예측해줘">전력 예측</button>
+                <button class="example-btn" data-question="달러 환율 알려줘">환율 정보</button>
+                <button class="example-btn" data-question="지금 몇 시야?">현재 시간</button>
+            </div>
+        </div>
+
+        <!-- 답변 영역 -->
+        <div class="response-area" id="responseArea">
+            <div class="response-content" id="responseContent">
+                답변이 여기에 표시됩니다
+            </div>
+        </div>
+    </div>
+
+        <!-- 하단 정보 카드 (날씨 / 환율 / 시간) -->
+        <div class="info-grid" aria-label="실시간 정보">
+            <div class="info-card" id="cardWeather">
+                <div class="info-title">
+                    <span>현재 날씨</span>
+                    <span class="badge">Open‑Meteo</span>
+                </div>
+                <div class="info-value" id="weatherValue">—</div>
+                <div class="info-sub" id="weatherSub">서울 기준 / 로딩 중...</div>
+                <div class="mini-muted" id="weatherMeta"></div>
+            </div>
+
+            <div class="info-card" id="cardFx">
+                <div class="info-title">
+                    <span>환율</span>
+                    <span class="badge">USD→KRW</span>
+                </div>
+                <div class="info-value" id="fxValue">—</div>
+                <div class="info-sub" id="fxSub">로딩 중...</div>
+                <div class="mini-muted" id="fxMeta"></div>
+            </div>
+
+            <div class="info-card" id="cardTime">
+                <div class="info-title">
+                    <span>현재 시간</span>
+                    <span class="badge">Asia/Seoul</span>
+                </div>
+                <div class="info-value" id="timeValue">—</div>
+                <div class="info-sub" id="timeSub">로딩 중...</div>
+                <div class="mini-muted" id="timeMeta"></div>
+            </div>
+        </div>
+
+        <div class="refresh-row">
+            <button class="refresh-btn" id="refreshBtn" type="button">정보 새로고침</button>
+        </div>
+
+
+    <script>
+        // 랜덤 명언 데이터
+        const quotes = [
+            { text: "Simplicity is the soul of efficiency.", author: "Austin Freeman" },
+            { text: "The best way to predict the future is to create it.", author: "Peter Drucker" },
+            { text: "Innovation distinguishes between a leader and a follower.", author: "Steve Jobs" },
+            { text: "Quality is not an act, it is a habit.", author: "Aristotle" },
+            { text: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
+            { text: "Data is the new oil.", author: "Clive Humby" },
+            { text: "In God we trust. All others must bring data.", author: "W. Edwards Deming" },
+            { text: "Without data, you're just another person with an opinion.", author: "W. Edwards Deming" }
+        ];
+
+        // 페이지 로드 시 랜덤 명언 표시
+        function loadRandomQuote() {
+            const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+            document.getElementById('quoteText').textContent = randomQuote.text;
+            document.getElementById('quoteAuthor').textContent = `— ${randomQuote.author}`;
+        }
+
+        // 초기 로드
+        loadRandomQuote();
+
+        // 질문 전송 함수
+        function sendQuestion() {
+            const input = document.getElementById('questionInput');
+            const question = input.value.trim();
+            
+            if (!question) return;
+
+            const responseArea = document.getElementById('responseArea');
+            const responseContent = document.getElementById('responseContent');
+
+            // 답변 영역 표시
+            responseArea.classList.add('active');
+            
+            // 로딩 표시
+            responseContent.innerHTML = '<div class="loading"></div> 분석 중...';
+
+            // 실제로는 여기서 API 호출
+            // 데모용 시뮬레이션
+            setTimeout(() => {
+                responseContent.innerHTML = `
+                    <strong>질문:</strong> ${question}<br><br>
+                    <strong>답변:</strong> 실제 환경에서는 여기에 API 데이터 기반 답변이 표시됩니다.<br>
+                    예: 날씨, 전력, 환율, 시간 등의 실시간 정보
+                `;
+            }, 1500);
+
+            // 입력창 초기화
+            input.value = '';
+        }
+
+        // 전송 버튼 클릭
+        document.getElementById('sendButton').addEventListener('click', sendQuestion);
+
+        // Enter 키 입력
+        document.getElementById('questionInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendQuestion();
+            }
+        });
+
+        // 예시 질문 버튼 클릭
+        document.querySelectorAll('.example-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const question = btn.getAttribute('data-question');
+                document.getElementById('questionInput').value = question;
+                sendQuestion();
+            });
+        });
+    
+        // ===== 하단 3칸(날씨/환율/시간) 위젯 =====
+        // * 서버 내부 API가 아니라 "실세계 공개 API"를 직접 호출합니다.
+        // * 날씨: Open-Meteo (키 필요 없음) - 서울 위/경도 사용
+        // * 환율: open.er-api.com (키 필요 없음) - USD → KRW
+        // * 시간: worldtimeapi.org - Asia/Seoul
+
+        const WIDGETS = {
+            seoul: { lat: 37.5665, lon: 126.9780, name: "서울" },
+            fxBase: "USD",
+            fxTarget: "KRW",
+            tz: "Asia/Seoul"
+        };
+
+        function setText(id, text) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text;
+        }
+
+        function fmtTimeHHMM(dt) {
+            const hh = String(dt.getHours()).padStart(2, "0");
+            const mm = String(dt.getMinutes()).padStart(2, "0");
+            return `${hh}:${mm}`;
+        }
+
+        async function loadWeather() {
+            const { lat, lon, name } = WIDGETS.seoul;
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&timezone=Asia%2FSeoul`;
+
+            setText("weatherSub", `${name} 기준 / 로딩 중...`);
+            try {
+                const res = await fetch(url, { cache: "no-store" });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+
+                const cur = data.current || {};
+                const t = cur.temperature_2m;
+                const h = cur.relative_humidity_2m;
+                const w = cur.wind_speed_10m;
+                const tUnit = (data.current_units && data.current_units.temperature_2m) || "°C";
+                const wUnit = (data.current_units && data.current_units.wind_speed_10m) || "m/s";
+
+                setText("weatherValue", (t !== undefined && t !== null) ? `${t}${tUnit}` : "—");
+                setText("weatherSub", `습도 ${h ?? "—"}% · 바람 ${w ?? "—"}${wUnit}`);
+                setText("weatherMeta", cur.time ? `업데이트: ${cur.time}` : "");
+            } catch (e) {
+                setText("weatherValue", "불러오기 실패");
+                setText("weatherSub", "네트워크/방화벽 outbound 확인");
+                setText("weatherMeta", String(e));
+            }
+        }
+
+        async function loadFx() {
+            const base = WIDGETS.fxBase;
+            const target = WIDGETS.fxTarget;
+            const url = `https://open.er-api.com/v6/latest/${encodeURIComponent(base)}`;
+
+            setText("fxSub", "로딩 중...");
+            try {
+                const res = await fetch(url, { cache: "no-store" });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+
+                const rate = data && data.rates ? data.rates[target] : null;
+                const updated = data && (data.time_last_update_utc || data.time_last_update_unix);
+
+                if (rate === null || rate === undefined) throw new Error("rate not found");
+
+                setText("fxValue", `${Number(rate).toFixed(2)}`);
+                setText("fxSub", `${base} 1 = ${target} ${Number(rate).toFixed(2)}`);
+                setText("fxMeta", updated ? `업데이트: ${data.time_last_update_utc || new Date(updated * 1000).toISOString()}` : "");
+            } catch (e) {
+                setText("fxValue", "불러오기 실패");
+                setText("fxSub", "네트워크/방화벽 outbound 확인");
+                setText("fxMeta", String(e));
+            }
+        }
+
+        async function loadTime() {
+            const tz = WIDGETS.tz;
+            const url = `https://worldtimeapi.org/api/timezone/${encodeURIComponent(tz)}`;
+
+            setText("timeSub", "로딩 중...");
+            try {
+                const res = await fetch(url, { cache: "no-store" });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+
+                const dtStr = data && (data.datetime || data.utc_datetime);
+                if (!dtStr) throw new Error("datetime not found");
+
+                const dt = new Date(dtStr);
+                setText("timeValue", fmtTimeHHMM(dt));
+                setText("timeSub", dt.toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }));
+                setText("timeMeta", data.abbreviation ? `타임존: ${data.timezone} (${data.abbreviation})` : `타임존: ${data.timezone}`);
+            } catch (e) {
+                setText("timeValue", "불러오기 실패");
+                setText("timeSub", "네트워크/방화벽 outbound 확인");
+                setText("timeMeta", String(e));
+            }
+        }
+
+        async function refreshWidgets() {
+            await Promise.allSettled([loadWeather(), loadFx(), loadTime()]);
+        }
+
+        // 페이지 로드 후 위젯 1회 로드 + 5분마다 자동 갱신
+        refreshWidgets();
+        setInterval(refreshWidgets, 5 * 60 * 1000);
+
+        document.getElementById("refreshBtn")?.addEventListener("click", refreshWidgets);
+
+</script>
+</body>
+</html>
